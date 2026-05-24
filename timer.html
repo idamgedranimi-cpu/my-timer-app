@@ -1,0 +1,1592 @@
+<!DOCTYPE html>
+<html lang="si" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>O/L 2026 TARGET A9 — Exam Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Noto+Sans+Sinhala:wght@300;400;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   CSS CUSTOM PROPERTIES & THEMING
+   ============================================================ */
+:root {
+  --bg-primary: #020817;
+  --bg-secondary: #0a1628;
+  --bg-card: rgba(10, 22, 40, 0.7);
+  --bg-card-hover: rgba(14, 30, 55, 0.85);
+  --glass: rgba(255,255,255,0.04);
+  --glass-border: rgba(255,255,255,0.08);
+  --neon-cyan: #00f5ff;
+  --neon-blue: #0066ff;
+  --neon-purple: #bf00ff;
+  --neon-pink: #ff0080;
+  --neon-green: #00ff88;
+  --neon-gold: #ffd700;
+  --text-primary: #e8f4fd;
+  --text-secondary: rgba(232,244,253,0.6);
+  --text-muted: rgba(232,244,253,0.35);
+  --shadow-neon-cyan: 0 0 20px rgba(0,245,255,0.3), 0 0 60px rgba(0,245,255,0.1);
+  --shadow-neon-blue: 0 0 20px rgba(0,102,255,0.4), 0 0 60px rgba(0,102,255,0.15);
+  --shadow-card: 0 8px 32px rgba(0,0,0,0.5), 0 2px 8px rgba(0,0,0,0.3);
+  --radius: 16px;
+  --radius-sm: 10px;
+  --radius-pill: 50px;
+  --font-display: 'Orbitron', monospace;
+  --font-body: 'Noto Sans Sinhala', sans-serif;
+  --font-mono: 'Space Mono', monospace;
+  --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-bounce: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+[data-theme="light"] {
+  --bg-primary: #eef2ff;
+  --bg-secondary: #dde6ff;
+  --bg-card: rgba(255,255,255,0.75);
+  --bg-card-hover: rgba(255,255,255,0.92);
+  --glass: rgba(100,120,255,0.06);
+  --glass-border: rgba(100,120,255,0.18);
+  --text-primary: #0a1628;
+  --text-secondary: rgba(10,22,40,0.65);
+  --text-muted: rgba(10,22,40,0.4);
+  --shadow-card: 0 8px 32px rgba(60,80,180,0.12), 0 2px 8px rgba(60,80,180,0.06);
+  --neon-cyan: #0088cc;
+  --neon-blue: #004dcc;
+  --neon-purple: #7700cc;
+  --neon-pink: #cc0066;
+  --neon-green: #008844;
+  --neon-gold: #cc9900;
+  --shadow-neon-cyan: 0 0 15px rgba(0,136,204,0.2);
+  --shadow-neon-blue: 0 0 15px rgba(0,77,204,0.2);
+}
+
+/* ============================================================
+   RESET & BASE
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font-body);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  min-height: 100vh;
+  overflow-x: hidden;
+  transition: background 0.4s ease, color 0.4s ease;
+}
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg-secondary); }
+::-webkit-scrollbar-thumb { background: var(--neon-blue); border-radius: 3px; }
+
+/* ============================================================
+   LOADING SCREEN
+   ============================================================ */
+#loading-screen {
+  position: fixed; inset: 0;
+  background: #020817;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+  transition: opacity 0.8s ease, visibility 0.8s ease;
+}
+#loading-screen.fade-out { opacity: 0; visibility: hidden; }
+.loader-logo {
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 4vw, 2.2rem);
+  font-weight: 900;
+  background: linear-gradient(90deg, #00f5ff, #0066ff, #bf00ff);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: 4px;
+  animation: pulseText 1.5s ease-in-out infinite;
+}
+@keyframes pulseText {
+  0%, 100% { opacity: 0.7; }
+  50% { opacity: 1; }
+}
+.loader-ring {
+  width: 70px; height: 70px;
+  border: 3px solid rgba(0,245,255,0.1);
+  border-top-color: var(--neon-cyan);
+  border-right-color: var(--neon-blue);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.loader-text {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--neon-cyan);
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  animation: blink 1s step-end infinite;
+}
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
+
+/* ============================================================
+   ANIMATED BACKGROUND
+   ============================================================ */
+.bg-canvas {
+  position: fixed; inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+.blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.18;
+  animation: floatBlob linear infinite;
+}
+[data-theme="light"] .blob { opacity: 0.12; }
+.blob-1 { width: 600px; height: 600px; background: var(--neon-blue); top: -200px; left: -150px; animation-duration: 20s; }
+.blob-2 { width: 500px; height: 500px; background: var(--neon-purple); bottom: -100px; right: -150px; animation-duration: 25s; animation-delay: -8s; }
+.blob-3 { width: 400px; height: 400px; background: var(--neon-cyan); top: 40%; left: 30%; animation-duration: 18s; animation-delay: -5s; }
+.blob-4 { width: 350px; height: 350px; background: var(--neon-pink); bottom: 20%; left: 10%; animation-duration: 22s; animation-delay: -12s; }
+@keyframes floatBlob {
+  0%   { transform: translate(0,0) scale(1); }
+  25%  { transform: translate(60px,-80px) scale(1.1); }
+  50%  { transform: translate(-40px,60px) scale(0.95); }
+  75%  { transform: translate(80px,40px) scale(1.05); }
+  100% { transform: translate(0,0) scale(1); }
+}
+.particle { position: absolute; width: 2px; height: 2px; background: var(--neon-cyan); border-radius: 50%; animation: floatParticle linear infinite; opacity: 0; }
+@keyframes floatParticle {
+  0%   { transform: translateY(100vh) translateX(0); opacity: 0; }
+  10%  { opacity: 0.7; }
+  90%  { opacity: 0.4; }
+  100% { transform: translateY(-100px) translateX(40px); opacity: 0; }
+}
+
+/* ============================================================
+   MAIN LAYOUT
+   ============================================================ */
+.app-wrapper { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: 0 20px 120px; }
+
+/* ============================================================
+   TOP NAV
+   ============================================================ */
+.top-nav {
+  position: sticky; top: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 20px;
+  background: rgba(2,8,23,0.75);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--glass-border);
+  margin: 0 -20px;
+}
+[data-theme="light"] .top-nav { background: rgba(238,242,255,0.82); }
+.nav-logo {
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 3px;
+  background: linear-gradient(90deg, var(--neon-cyan), var(--neon-blue));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.nav-actions { display: flex; gap: 10px; align-items: center; }
+.theme-toggle {
+  width: 50px; height: 26px;
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: 13px;
+  cursor: pointer;
+  position: relative;
+  transition: var(--transition);
+}
+.theme-toggle::after {
+  content: '🌙';
+  position: absolute;
+  top: 3px; left: 4px;
+  width: 20px; height: 20px;
+  font-size: 12px;
+  line-height: 20px;
+  text-align: center;
+  border-radius: 50%;
+  transition: var(--transition-bounce);
+}
+[data-theme="light"] .theme-toggle::after { content: '☀️'; transform: translateX(24px); }
+.nav-progress-pill {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--glass);
+  border: 1px solid var(--neon-cyan);
+  color: var(--neon-cyan);
+  letter-spacing: 1px;
+}
+
+/* ============================================================
+   HERO SECTION
+   ============================================================ */
+.hero {
+  text-align: center;
+  padding: clamp(60px, 12vw, 120px) 0 clamp(40px, 8vw, 80px);
+  position: relative;
+}
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 18px;
+  border-radius: var(--radius-pill);
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  font-size: 0.72rem;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--neon-cyan);
+  margin-bottom: 28px;
+  animation: fadeSlideDown 0.8s ease 0.3s both;
+}
+.hero-badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--neon-green); box-shadow: 0 0 8px var(--neon-green); animation: pulse 2s ease infinite; }
+@keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(1.5); } }
+.hero-title {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(2.5rem, 8vw, 6rem);
+  line-height: 1;
+  letter-spacing: 4px;
+  background: linear-gradient(135deg, #ffffff 0%, var(--neon-cyan) 35%, var(--neon-blue) 65%, var(--neon-purple) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: fadeSlideDown 0.8s ease 0.5s both;
+  filter: drop-shadow(0 0 40px rgba(0,245,255,0.3));
+}
+.hero-sub {
+  font-family: var(--font-display);
+  font-size: clamp(0.9rem, 2.5vw, 1.3rem);
+  letter-spacing: 6px;
+  color: var(--text-secondary);
+  margin-top: 16px;
+  animation: fadeSlideDown 0.8s ease 0.7s both;
+  overflow: hidden;
+}
+.hero-sub span {
+  display: inline-block;
+  animation: typeText 0.05s ease forwards;
+}
+.hero-tagline {
+  margin-top: 18px;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  letter-spacing: 2px;
+  animation: fadeSlideDown 0.8s ease 0.9s both;
+}
+@keyframes fadeSlideDown {
+  from { opacity: 0; transform: translateY(-20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.hero-line {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  justify-content: center;
+  margin-top: 36px;
+  animation: fadeSlideDown 0.8s ease 1.1s both;
+}
+.hero-line::before, .hero-line::after {
+  content: '';
+  flex: 1;
+  max-width: 150px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--neon-cyan), transparent);
+}
+.hero-line-text { font-family: var(--font-mono); font-size: 0.65rem; color: var(--neon-cyan); letter-spacing: 4px; }
+
+/* ============================================================
+   COUNTDOWN TIMER
+   ============================================================ */
+.countdown-section { margin: 0 0 50px; animation: fadeSlideDown 0.8s ease 1.3s both; }
+.section-label {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: var(--neon-cyan);
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.section-label::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--neon-cyan), transparent); opacity: 0.4; }
+.countdown-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+.cd-card {
+  background: var(--bg-card);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  padding: 24px 12px;
+  text-align: center;
+  box-shadow: var(--shadow-card);
+  transition: var(--transition-bounce);
+  position: relative;
+  overflow: hidden;
+  cursor: default;
+}
+.cd-card::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(0,245,255,0.06), transparent);
+  opacity: 0;
+  transition: var(--transition);
+}
+.cd-card:hover { transform: translateY(-6px) scale(1.02); border-color: var(--neon-cyan); box-shadow: var(--shadow-neon-cyan), var(--shadow-card); }
+.cd-card:hover::before { opacity: 1; }
+.cd-number {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-weight: 900;
+  line-height: 1;
+  background: linear-gradient(180deg, #ffffff, var(--neon-cyan));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 0 20px rgba(0,245,255,0.5));
+  transition: var(--transition);
+}
+.cd-label {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 3px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  margin-top: 8px;
+}
+.cd-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 1.8rem;
+  color: var(--neon-cyan);
+  opacity: 0.4;
+  animation: blinkDivider 1s step-end infinite;
+  padding-top: 10px;
+}
+@keyframes blinkDivider { 0%, 100% { opacity: 0.4; } 50% { opacity: 0.05; } }
+.countdown-target {
+  text-align: center;
+  margin-top: 14px;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  letter-spacing: 2px;
+  font-family: var(--font-mono);
+}
+
+/* ============================================================
+   PROGRESS OVERVIEW
+   ============================================================ */
+.progress-section { margin: 0 0 50px; }
+.progress-overview-card {
+  background: var(--bg-card);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  padding: 28px;
+  box-shadow: var(--shadow-card);
+}
+.progress-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+.progress-title { font-family: var(--font-display); font-size: 0.85rem; letter-spacing: 2px; }
+.progress-count { font-family: var(--font-mono); font-size: 2rem; font-weight: 700; color: var(--neon-cyan); }
+.progress-count span { font-size: 0.85rem; color: var(--text-muted); }
+.progress-bar-wrap {
+  height: 8px;
+  background: rgba(255,255,255,0.06);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+.progress-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--neon-blue), var(--neon-cyan), var(--neon-green));
+  border-radius: var(--radius-pill);
+  transition: width 0.8s cubic-bezier(0.4,0,0.2,1);
+  box-shadow: 0 0 12px rgba(0,245,255,0.6);
+  width: 0%;
+}
+.progress-percent { font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-muted); text-align: right; letter-spacing: 2px; }
+
+/* Subject Progress Pills */
+.subject-progress-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+  margin-top: 22px;
+}
+.subj-prog-card {
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+  transition: var(--transition);
+}
+.subj-prog-card:hover { transform: translateY(-3px); border-color: var(--neon-blue); box-shadow: var(--shadow-neon-blue); }
+.subj-prog-name { font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 8px; }
+.subj-prog-bar-wrap { height: 4px; background: rgba(255,255,255,0.08); border-radius: 2px; overflow: hidden; }
+.subj-prog-bar { height: 100%; border-radius: 2px; transition: width 1s cubic-bezier(0.4,0,0.2,1); }
+.subj-prog-pct { font-family: var(--font-mono); font-size: 0.65rem; color: var(--text-muted); margin-top: 5px; text-align: right; }
+
+/* ============================================================
+   TOOLS ROW
+   ============================================================ */
+.tools-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 0 0 50px; }
+@media (max-width: 600px) { .tools-row { grid-template-columns: 1fr; } }
+
+/* Pomodoro */
+.tool-card {
+  background: var(--bg-card);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  padding: 24px;
+  box-shadow: var(--shadow-card);
+  transition: var(--transition);
+}
+.tool-card:hover { border-color: var(--neon-purple); box-shadow: 0 0 20px rgba(191,0,255,0.2), var(--shadow-card); }
+.tool-card-title { font-family: var(--font-display); font-size: 0.78rem; letter-spacing: 2px; margin-bottom: 18px; display: flex; align-items: center; gap: 10px; }
+.tool-icon { font-size: 1.1rem; }
+.pomo-display {
+  font-family: var(--font-display);
+  font-size: 2.8rem;
+  font-weight: 900;
+  text-align: center;
+  background: linear-gradient(135deg, #fff, var(--neon-purple));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 18px;
+  filter: drop-shadow(0 0 20px rgba(191,0,255,0.4));
+}
+.pomo-label { text-align: center; font-size: 0.7rem; color: var(--text-muted); letter-spacing: 3px; margin-bottom: 16px; font-family: var(--font-mono); }
+.btn-row { display: flex; gap: 10px; justify-content: center; }
+.btn {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 2px;
+  padding: 9px 18px;
+  border-radius: var(--radius-pill);
+  border: 1px solid;
+  cursor: pointer;
+  transition: var(--transition-bounce);
+  background: transparent;
+  text-transform: uppercase;
+}
+.btn-primary { color: var(--neon-cyan); border-color: var(--neon-cyan); }
+.btn-primary:hover { background: var(--neon-cyan); color: #020817; box-shadow: var(--shadow-neon-cyan); transform: scale(1.04); }
+.btn-secondary { color: var(--text-muted); border-color: var(--glass-border); }
+.btn-secondary:hover { color: var(--text-primary); border-color: var(--text-secondary); transform: scale(1.04); }
+.pomo-progress { height: 4px; background: rgba(255,255,255,0.06); border-radius: 2px; overflow: hidden; margin-top: 16px; }
+.pomo-progress-fill { height: 100%; background: linear-gradient(90deg, var(--neon-purple), var(--neon-pink)); border-radius: 2px; transition: width 1s linear; box-shadow: 0 0 8px var(--neon-purple); width: 0%; }
+
+/* Quote Card */
+.quote-card { display: flex; flex-direction: column; justify-content: space-between; }
+.quote-text {
+  font-size: 0.95rem;
+  line-height: 1.7;
+  color: var(--text-secondary);
+  flex: 1;
+  display: flex;
+  align-items: center;
+  font-style: italic;
+  padding: 10px 0;
+  transition: opacity 0.5s ease;
+  min-height: 80px;
+}
+.quote-author { font-family: var(--font-mono); font-size: 0.65rem; color: var(--neon-gold); letter-spacing: 2px; margin-top: 12px; }
+.quote-dots { display: flex; gap: 6px; margin-top: 14px; }
+.quote-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--glass-border); cursor: pointer; transition: var(--transition); }
+.quote-dot.active { background: var(--neon-gold); box-shadow: 0 0 8px var(--neon-gold); }
+
+/* ============================================================
+   MUSIC SECTION
+   ============================================================ */
+.music-section { margin: 0 0 50px; }
+.music-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+@media (max-width: 480px) { .music-grid { grid-template-columns: 1fr; } }
+.music-card {
+  background: var(--bg-card);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  padding: 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: var(--transition-bounce);
+  box-shadow: var(--shadow-card);
+}
+.music-card:hover { transform: translateY(-6px) scale(1.03); }
+.music-card.active { border-color: var(--neon-green); box-shadow: 0 0 25px rgba(0,255,136,0.3), var(--shadow-card); }
+.music-emoji { font-size: 2rem; display: block; margin-bottom: 10px; }
+.music-name { font-family: var(--font-display); font-size: 0.72rem; letter-spacing: 2px; margin-bottom: 4px; }
+.music-desc { font-size: 0.7rem; color: var(--text-muted); }
+.music-wave { display: flex; align-items: flex-end; justify-content: center; gap: 2px; height: 16px; margin-top: 10px; opacity: 0; transition: var(--transition); }
+.music-card.active .music-wave { opacity: 1; }
+.wave-bar { width: 3px; background: var(--neon-green); border-radius: 2px; animation: wavebar 0.8s ease infinite; }
+.wave-bar:nth-child(1) { height: 6px; animation-delay: 0s; }
+.wave-bar:nth-child(2) { height: 10px; animation-delay: 0.15s; }
+.wave-bar:nth-child(3) { height: 14px; animation-delay: 0.3s; }
+.wave-bar:nth-child(4) { height: 8px; animation-delay: 0.45s; }
+.wave-bar:nth-child(5) { height: 12px; animation-delay: 0.6s; }
+@keyframes wavebar { 0%, 100% { transform: scaleY(0.4); } 50% { transform: scaleY(1); } }
+
+/* ============================================================
+   ACHIEVEMENTS
+   ============================================================ */
+.achievements-section { margin: 0 0 50px; }
+.achievements-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.achievement-card {
+  background: var(--bg-card);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  padding: 18px 12px;
+  text-align: center;
+  transition: var(--transition-bounce);
+  box-shadow: var(--shadow-card);
+  position: relative;
+  overflow: hidden;
+}
+.achievement-card.unlocked { border-color: var(--neon-gold); }
+.achievement-card.unlocked::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(255,215,0,0.08), transparent);
+}
+.achievement-card.locked { opacity: 0.4; filter: grayscale(0.8); }
+.achievement-card:hover { transform: translateY(-5px) scale(1.03); }
+.achievement-card.unlocked:hover { box-shadow: 0 0 25px rgba(255,215,0,0.3), var(--shadow-card); }
+.ach-emoji { font-size: 1.8rem; display: block; margin-bottom: 8px; }
+.ach-name { font-family: var(--font-display); font-size: 0.65rem; letter-spacing: 1.5px; color: var(--text-secondary); line-height: 1.3; }
+.ach-unlock { font-size: 0.6rem; color: var(--neon-gold); margin-top: 6px; font-family: var(--font-mono); }
+
+/* ============================================================
+   ACCORDION SUBJECTS
+   ============================================================ */
+.subjects-section { margin: 0 0 50px; }
+.subject-card {
+  background: var(--bg-card);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  margin-bottom: 14px;
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  transition: var(--transition);
+}
+.subject-card:hover { border-color: var(--glass-border); }
+.subject-card.open { border-color: var(--subject-color, var(--neon-cyan)); box-shadow: 0 0 20px rgba(var(--subject-rgb, 0,245,255), 0.15), var(--shadow-card); }
+.subject-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 22px;
+  cursor: pointer;
+  user-select: none;
+  transition: var(--transition);
+}
+.subject-header:hover { background: var(--glass); }
+.subject-emoji { font-size: 1.5rem; flex-shrink: 0; }
+.subject-info { flex: 1; }
+.subject-name { font-family: var(--font-display); font-size: 0.85rem; letter-spacing: 2px; margin-bottom: 4px; }
+.subject-meta { font-size: 0.7rem; color: var(--text-muted); font-family: var(--font-mono); }
+.subject-chevron {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.8rem;
+  transition: var(--transition-bounce);
+  flex-shrink: 0;
+  color: var(--text-secondary);
+}
+.subject-card.open .subject-chevron { transform: rotate(180deg); background: var(--subject-color, var(--neon-cyan)); color: #020817; border-color: transparent; }
+.subject-prog-bar-wrap { height: 3px; background: rgba(255,255,255,0.06); margin: 0 22px; border-radius: 2px; overflow: hidden; }
+.subject-prog-bar { height: 100%; border-radius: 2px; background: var(--subject-color, var(--neon-cyan)); box-shadow: 0 0 8px var(--subject-color, var(--neon-cyan)); transition: width 0.8s ease; }
+.subject-body {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.subject-card.open .subject-body { max-height: 1200px; }
+.lesson-list { padding: 14px 22px 20px; display: flex; flex-direction: column; gap: 8px; }
+.lesson-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  cursor: pointer;
+  transition: var(--transition);
+  position: relative;
+  overflow: hidden;
+}
+.lesson-item:hover { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.14); transform: translateX(4px); }
+.lesson-item.completed { opacity: 0.65; }
+.lesson-item.completed .lesson-name { text-decoration: line-through; color: var(--text-muted); }
+.lesson-item.completed::after {
+  content: '';
+  position: absolute; left: 0; top: 0; bottom: 0;
+  width: 3px;
+  background: var(--neon-green);
+  box-shadow: 0 0 10px var(--neon-green);
+}
+/* Custom checkbox */
+.lesson-checkbox {
+  width: 20px; height: 20px;
+  border-radius: 6px;
+  border: 2px solid var(--glass-border);
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  transition: var(--transition-bounce);
+  background: transparent;
+  position: relative;
+}
+.lesson-item:hover .lesson-checkbox { border-color: var(--subject-color, var(--neon-cyan)); }
+.lesson-item.completed .lesson-checkbox {
+  background: var(--neon-green);
+  border-color: var(--neon-green);
+  box-shadow: 0 0 12px rgba(0,255,136,0.6);
+}
+.lesson-item.completed .lesson-checkbox::after {
+  content: '✓';
+  font-size: 0.7rem;
+  color: #020817;
+  font-weight: 900;
+  animation: checkPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes checkPop { from { transform: scale(0); } to { transform: scale(1); } }
+.lesson-name { font-size: 0.85rem; flex: 1; line-height: 1.4; }
+.lesson-badge {
+  font-size: 0.58rem;
+  font-family: var(--font-mono);
+  letter-spacing: 1px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--glass);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.lesson-item.completed .lesson-badge { background: rgba(0,255,136,0.1); color: var(--neon-green); content: 'DONE'; }
+
+/* ============================================================
+   DAILY PLANNER
+   ============================================================ */
+.planner-section { margin: 0 0 50px; }
+.planner-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.task-card {
+  background: var(--bg-card);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  padding: 18px;
+  transition: var(--transition-bounce);
+  box-shadow: var(--shadow-card);
+  cursor: pointer;
+}
+.task-card:hover { transform: translateY(-4px); border-color: var(--neon-blue); }
+.task-card.done { opacity: 0.55; border-color: var(--neon-green); }
+.task-card.done .task-title { text-decoration: line-through; }
+.task-time { font-family: var(--font-mono); font-size: 0.62rem; color: var(--neon-cyan); letter-spacing: 2px; margin-bottom: 8px; }
+.task-title { font-size: 0.85rem; line-height: 1.4; margin-bottom: 6px; }
+.task-subject { font-size: 0.65rem; color: var(--text-muted); padding: 2px 8px; background: var(--glass); border-radius: var(--radius-pill); display: inline-block; }
+
+/* ============================================================
+   BOTTOM NAV (Mobile)
+   ============================================================ */
+.bottom-nav {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  background: rgba(10,22,40,0.85);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-pill);
+  padding: 8px 12px;
+  z-index: 200;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4), 0 0 0 1px rgba(0,245,255,0.06);
+}
+[data-theme="light"] .bottom-nav { background: rgba(230,238,255,0.88); }
+.nav-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 8px 14px;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: var(--transition);
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+}
+.nav-btn.active { background: rgba(0,245,255,0.1); color: var(--neon-cyan); }
+.nav-btn:hover { color: var(--text-primary); }
+.nav-btn-icon { font-size: 1.2rem; }
+.nav-btn-label { font-size: 0.5rem; letter-spacing: 1px; font-family: var(--font-mono); text-transform: uppercase; }
+
+/* ============================================================
+   UTILITY & ANIMATIONS
+   ============================================================ */
+.section-header { margin-bottom: 20px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+.floating { animation: float 6s ease-in-out infinite; }
+.floating-delay { animation: float 6s ease-in-out 2s infinite; }
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+.glow-pulse { animation: glowPulse 3s ease-in-out infinite; }
+@keyframes glowPulse { 0%, 100% { filter: drop-shadow(0 0 8px var(--neon-cyan)); } 50% { filter: drop-shadow(0 0 20px var(--neon-cyan)); } }
+
+/* Notification toast */
+.toast {
+  position: fixed;
+  top: 80px;
+  right: 20px;
+  background: var(--bg-card);
+  backdrop-filter: blur(20px);
+  border: 1px solid var(--neon-green);
+  border-radius: var(--radius-sm);
+  padding: 12px 20px;
+  font-size: 0.8rem;
+  color: var(--neon-green);
+  font-family: var(--font-mono);
+  box-shadow: 0 0 20px rgba(0,255,136,0.2);
+  z-index: 999;
+  transform: translateX(200%);
+  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  max-width: 280px;
+}
+.toast.show { transform: translateX(0); }
+
+/* Confetti container */
+#confetti-container {
+  position: fixed; inset: 0;
+  pointer-events: none;
+  z-index: 998;
+  overflow: hidden;
+}
+.confetti-piece {
+  position: absolute;
+  width: 8px; height: 8px;
+  animation: confettiFall 3s ease forwards;
+  opacity: 0;
+}
+@keyframes confettiFall {
+  0%  { transform: translateY(-100px) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 768px) {
+  .countdown-grid { grid-template-columns: repeat(2, 1fr); }
+  .subject-progress-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 480px) {
+  .countdown-grid { gap: 10px; }
+  .cd-card { padding: 18px 8px; }
+  .achievements-grid { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     LOADING SCREEN
+     ============================================================ -->
+<div id="loading-screen">
+  <div class="loader-logo">A9 DASHBOARD</div>
+  <div class="loader-ring"></div>
+  <div class="loader-text">INITIALIZING...</div>
+</div>
+
+<!-- ============================================================
+     ANIMATED BACKGROUND
+     ============================================================ -->
+<div class="bg-canvas" id="bgCanvas">
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+  <div class="blob blob-4"></div>
+</div>
+
+<!-- ============================================================
+     CONFETTI CONTAINER
+     ============================================================ -->
+<div id="confetti-container"></div>
+
+<!-- ============================================================
+     TOAST NOTIFICATION
+     ============================================================ -->
+<div class="toast" id="toast"></div>
+
+<!-- ============================================================
+     TOP NAV
+     ============================================================ -->
+<nav class="top-nav">
+  <div class="nav-logo">A9 ⚡ TRACKER</div>
+  <div class="nav-actions">
+    <div class="nav-progress-pill" id="navProgress">0 / 0</div>
+    <button class="theme-toggle" id="themeToggle" aria-label="Toggle Theme" title="Toggle Dark/Light"></button>
+  </div>
+</nav>
+
+<!-- ============================================================
+     MAIN APP
+     ============================================================ -->
+<div class="app-wrapper">
+
+  <!-- HERO -->
+  <section class="hero" id="home">
+    <div class="hero-badge">🎯 TARGET EXAM DASHBOARD</div>
+    <h1 class="hero-title">O/L 2026</h1>
+    <h1 class="hero-title" style="font-size: clamp(1.8rem, 5vw, 3.5rem); margin-top: 6px;">TARGET A9</h1>
+    <p class="hero-sub" id="heroSub">EXCELLENCE IS NOT AN ACT, IT IS A HABIT</p>
+    <p class="hero-tagline">ශ්‍රේණිය 9 ඉලක්ක කරගෙන ඉදිරියට යමු • Study Smart, Work Hard</p>
+    <div class="hero-line"><span class="hero-line-text">COUNTDOWN TO EXAM</span></div>
+  </section>
+
+  <!-- COUNTDOWN -->
+  <section class="countdown-section" id="timer">
+    <div class="section-header">
+      <div class="section-label">⏱ LIVE COUNTDOWN</div>
+    </div>
+    <div class="countdown-grid">
+      <div class="cd-card" id="cd-days">
+        <div class="cd-number" id="days">000</div>
+        <div class="cd-label">Days</div>
+      </div>
+      <div class="cd-card" id="cd-hours">
+        <div class="cd-number" id="hours">00</div>
+        <div class="cd-label">Hours</div>
+      </div>
+      <div class="cd-card" id="cd-minutes">
+        <div class="cd-number" id="minutes">00</div>
+        <div class="cd-label">Minutes</div>
+      </div>
+      <div class="cd-card" id="cd-seconds">
+        <div class="cd-number" id="seconds">00</div>
+        <div class="cd-label">Seconds</div>
+      </div>
+    </div>
+    <div class="countdown-target">🎯 O/L EXAM — DEC 11, 2026 • 08:30 AM</div>
+  </section>
+
+  <!-- PROGRESS OVERVIEW -->
+  <section class="progress-section" id="progress">
+    <div class="section-header">
+      <div class="section-label">📊 OVERALL PROGRESS</div>
+    </div>
+    <div class="progress-overview-card">
+      <div class="progress-header">
+        <div>
+          <div class="progress-title">LESSONS COMPLETED</div>
+          <div style="font-size:0.7rem;color:var(--text-muted);font-family:var(--font-mono);margin-top:4px;">Keep going — every lesson counts!</div>
+        </div>
+        <div class="progress-count"><span id="completedCount">0</span><span> / <span id="totalCount">0</span></span></div>
+      </div>
+      <div class="progress-bar-wrap"><div class="progress-bar-fill" id="mainProgressBar"></div></div>
+      <div class="progress-percent" id="progressPct">0% COMPLETE</div>
+      <!-- Subject Progress Pills -->
+      <div class="subject-progress-grid" id="subjectProgressGrid"></div>
+    </div>
+  </section>
+
+  <!-- TOOLS ROW: Pomodoro + Quote -->
+  <div class="tools-row" id="study">
+    <!-- Pomodoro -->
+    <div class="tool-card">
+      <div class="tool-card-title"><span class="tool-icon">⏰</span> POMODORO TIMER</div>
+      <div class="pomo-display" id="pomoDisplay">25:00</div>
+      <div class="pomo-label" id="pomoLabel">FOCUS MODE</div>
+      <div class="btn-row">
+        <button class="btn btn-primary" id="pomoStart">▶ START</button>
+        <button class="btn btn-secondary" id="pomoReset">↺ RESET</button>
+      </div>
+      <div class="pomo-progress"><div class="pomo-progress-fill" id="pomoProgressFill"></div></div>
+    </div>
+
+    <!-- Quote Generator -->
+    <div class="tool-card quote-card">
+      <div class="tool-card-title"><span class="tool-icon">💡</span> DAILY MOTIVATION</div>
+      <div class="quote-text" id="quoteText">"The secret of getting ahead is getting started."</div>
+      <div class="quote-author" id="quoteAuthor">— Mark Twain</div>
+      <div class="quote-dots" id="quoteDots"></div>
+    </div>
+  </div>
+
+  <!-- MUSIC -->
+  <section class="music-section">
+    <div class="section-header">
+      <div class="section-label">🎵 STUDY AMBIENCE</div>
+    </div>
+    <div class="music-grid">
+      <div class="music-card" data-music="lofi" onclick="toggleMusic('lofi', this)">
+        <span class="music-emoji">🎧</span>
+        <div class="music-name">LO-FI BEATS</div>
+        <div class="music-desc">Calm & focused</div>
+        <div class="music-wave">
+          <div class="wave-bar"></div><div class="wave-bar"></div>
+          <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
+        </div>
+      </div>
+      <div class="music-card" data-music="rain" onclick="toggleMusic('rain', this)">
+        <span class="music-emoji">🌧</span>
+        <div class="music-name">RAIN SOUNDS</div>
+        <div class="music-desc">Peaceful ambience</div>
+        <div class="music-wave">
+          <div class="wave-bar"></div><div class="wave-bar"></div>
+          <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
+        </div>
+      </div>
+      <div class="music-card" data-music="focus" onclick="toggleMusic('focus', this)">
+        <span class="music-emoji">📚</span>
+        <div class="music-name">FOCUS MODE</div>
+        <div class="music-desc">Deep concentration</div>
+        <div class="music-wave">
+          <div class="wave-bar"></div><div class="wave-bar"></div>
+          <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ACHIEVEMENTS -->
+  <section class="achievements-section" id="achievements">
+    <div class="section-header">
+      <div class="section-label">🏆 ACHIEVEMENTS</div>
+    </div>
+    <div class="achievements-grid" id="achievementsGrid"></div>
+  </section>
+
+  <!-- DAILY PLANNER -->
+  <section class="planner-section" id="planner">
+    <div class="section-header">
+      <div class="section-label">📅 TODAY'S STUDY PLAN</div>
+    </div>
+    <div class="planner-grid" id="plannerGrid"></div>
+  </section>
+
+  <!-- SUBJECTS ACCORDION -->
+  <section class="subjects-section" id="subjects">
+    <div class="section-header">
+      <div class="section-label">📚 SUBJECT LESSONS</div>
+    </div>
+    <div id="subjectsContainer"></div>
+  </section>
+
+</div><!-- /app-wrapper -->
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" onclick="scrollTo('#home', this)">
+    <span class="nav-btn-icon">🏠</span>
+    <span class="nav-btn-label">Home</span>
+  </button>
+  <button class="nav-btn" onclick="scrollTo('#timer', this)">
+    <span class="nav-btn-icon">⏱</span>
+    <span class="nav-btn-label">Timer</span>
+  </button>
+  <button class="nav-btn" onclick="scrollTo('#subjects', this)">
+    <span class="nav-btn-icon">📚</span>
+    <span class="nav-btn-label">Lessons</span>
+  </button>
+  <button class="nav-btn" onclick="scrollTo('#progress', this)">
+    <span class="nav-btn-icon">📊</span>
+    <span class="nav-btn-label">Progress</span>
+  </button>
+  <button class="nav-btn" onclick="scrollTo('#achievements', this)">
+    <span class="nav-btn-icon">🏆</span>
+    <span class="nav-btn-label">Badges</span>
+  </button>
+</nav>
+
+<!-- ============================================================
+     JAVASCRIPT
+     ============================================================ -->
+<script>
+// ============================================================
+// DATA
+// ============================================================
+const SUBJECTS = [
+  {
+    id: 'history', emoji: '📜', name: 'ඉතිහාසය', nameEn: 'History',
+    color: '#ff6b35', rgb: '255,107,53',
+    lessons: [
+      'කාර්මික විප්ලවය', 'ශ්‍රී ලංකාවේ බ්‍රිතාන්‍ය බලය පිහිටුවීම',
+      'ශ්‍රී ලංකාවේ ජාතික පුනරුදය', 'බ්‍රිතාන්‍යයන් යටතේ ශ්‍රී ලංකාවේ දේශපාලන වෙනස්වීම්',
+      'බ්‍රිතාන්‍යයන් යටතේ ශ්‍රී ලංකාවේ සමාජ පරිවර්තනය', 'ශ්‍රී ලංකාවට නිදහස ලැබීම',
+      'ලෝකයේ කැපී පෙනෙන විප්ලව', 'ලෝක මහා සංග්‍රාම හා සම්මුතීන්'
+    ]
+  },
+  {
+    id: 'science', emoji: '🧪', name: 'විද්‍යාව', nameEn: 'Science',
+    color: '#00f5ff', rgb: '0,245,255',
+    lessons: [
+      'ජීවී පටක', 'ප්‍රභාසංශ්ලේෂණය', 'මිශ්‍රණ', 'තරංග සහ ඒවායේ යෙදීම්',
+      'ප්‍රකාශ විද්‍යාව', 'මානව දේහ ක්‍රියාවලි', 'අම්ල, භෂ්ම හා ලවණ',
+      'රසායනික ප්‍රතික්‍රියා ආශ්‍රිත තාප විපර්යාස'
+    ]
+  },
+  {
+    id: 'maths', emoji: '📘', name: 'ගණිතය', nameEn: 'Maths',
+    color: '#bf00ff', rgb: '191,0,255',
+    lessons: [
+      'තත්කාලීන සංඛ්‍යා', 'දර්ශක හා ලඝුගණක I', 'දර්ශක හා ලඝුගණක II',
+      'සහගාමී සමීකරණ මඟින් ගැටලු විසඳීම', 'සහගාමී සමීකරණ ප්‍රස්තාරික විසඳීම',
+      'වර්ගජ ප්‍රකාශන', 'වර්ගජ සමීකරණ', 'සමාන්තර ශ්‍රේඪි'
+    ]
+  },
+  {
+    id: 'sinhala', emoji: '📖', name: 'සිංහල', nameEn: 'Sinhala',
+    color: '#ff0080', rgb: '255,0,128',
+    lessons: [
+      'දළදා පෙරහැර', 'දුකට කියන කවි සීපද', 'අක්ෂර මාලාව හා අක්ෂර වින්‍යාසය',
+      'විශ්වකෝෂය', 'රසින් රස මවන බස් මහිමය', 'වාක්‍ය රීති', 'වාක්‍ය රචනය',
+      'සාහිත්‍ය රස වින්දනය හා විචාරය', 'දියවර සිරිසර', 'ශ්‍රීමත් අයිවර් ජෙනින්ග්ස්',
+      'විභක්ති', 'බස ඉපදුණු සැටි අසනු ය විස්තර', 'බහු විධ මාධ්‍ය භාවිතය',
+      'රට වටා පද රටා', 'සමාස', 'ශෝකයත් රසයක් කළ මිනිසෙක්', 'ප්‍රත්‍යයාර්ථ නාම',
+      'මිනි ලිය නළලේ අංජන තිලකේ...', 'බලන්ගොඩින් ගැලූ පැණිසර මෙත් ගඟුල',
+      'අද්‍යතන සාහිත්‍ය නිර්මාණයන්හි භාෂාව', 'වතුර මල',
+      'පුවත්පත් වාර්තා, දැන්වීම් සහ ප්‍රායෝගික ලේඛන', 'සුභාෂිතය',
+      'අත්දැකීම් ප්‍රතිනිර්මාණය', 'ශ්‍රී ලංකාවේ පුරාණික යුගය', 'තල මල පිපිලා'
+    ]
+  },
+  {
+    id: 'civic', emoji: '🏛️', name: 'පුරවැසි', nameEn: 'Civic Education',
+    color: '#ffd700', rgb: '255,215,0',
+    lessons: [
+      'නීතිය හා යුක්තිය', 'ආණ්ඩුවේ විවිධ ස්තර', 'මානව හිමිකම් හා යුතුකම්',
+      'පාරිසරික ගැටලු හා තිරසර සංවර්ධනය', 'ජාත්‍යන්තර සන්නිවේදනය හා සබඳතා'
+    ]
+  }
+];
+
+const ACHIEVEMENTS = [
+  { id: 'first', emoji: '⭐', name: 'First Step', desc: 'Complete 1 lesson', threshold: 1 },
+  { id: 'five', emoji: '🔥', name: '5 Lessons Done', desc: 'Complete 5 lessons', threshold: 5 },
+  { id: 'ten', emoji: '🧠', name: 'Quick Learner', desc: 'Complete 10 lessons', threshold: 10 },
+  { id: 'twenty', emoji: '⚡', name: 'Study Streak', desc: 'Complete 20 lessons', threshold: 20 },
+  { id: 'half', emoji: '🌟', name: 'Halfway There', desc: 'Complete 50% lessons', threshold: 0.5, pct: true },
+  { id: 'science', emoji: '🧪', name: 'Science Master', desc: 'Complete all Science', subjectId: 'science' },
+  { id: 'maths', emoji: '📐', name: 'Maths Wizard', desc: 'Complete all Maths', subjectId: 'maths' },
+  { id: 'history', emoji: '📜', name: 'History Buff', desc: 'Complete all History', subjectId: 'history' },
+  { id: 'sinhala', emoji: '📖', name: 'Sinhala Scholar', desc: 'Complete all Sinhala', subjectId: 'sinhala' },
+  { id: 'civic', emoji: '🏛️', name: 'Civic Champion', desc: 'Complete all Civic', subjectId: 'civic' },
+  { id: 'warrior', emoji: '🏆', name: 'A9 Warrior', desc: 'Complete 90% lessons', threshold: 0.9, pct: true },
+  { id: 'legend', emoji: '👑', name: 'A9 Legend', desc: 'Complete ALL lessons', threshold: 1.0, pct: true }
+];
+
+const QUOTES = [
+  { text: "The secret of getting ahead is getting started.", author: "Mark Twain" },
+  { text: "Success is not final, failure is not fatal: it is the courage to continue that counts.", author: "Winston Churchill" },
+  { text: "Believe you can and you're halfway there.", author: "Theodore Roosevelt" },
+  { text: "Hard work beats talent when talent doesn't work hard.", author: "Tim Notke" },
+  { text: "Don't watch the clock; do what it does. Keep going.", author: "Sam Levenson" },
+  { text: "Education is the most powerful weapon you can use to change the world.", author: "Nelson Mandela" },
+  { text: "The expert in anything was once a beginner.", author: "Helen Hayes" },
+  { text: "දිනය හොඳ ශිෂ්‍යයෙකු ලෙස ආරම්භ කරන්න, ජය ඔබගේ ය!", author: "A9 Dashboard" }
+];
+
+const DAILY_TASKS = [
+  { time: '06:00 AM', title: 'Morning Revision', subject: 'ගණිතය', done: false },
+  { time: '08:30 AM', title: 'Science Chapter', subject: 'විද්‍යාව', done: false },
+  { time: '11:00 AM', title: 'Sinhala Practice', subject: 'සිංහල', done: false },
+  { time: '02:00 PM', title: 'History Notes', subject: 'ඉතිහාසය', done: false },
+  { time: '04:30 PM', title: 'Civic Revision', subject: 'පුරවැසි', done: false },
+  { time: '07:00 PM', title: 'Mock Q&A', subject: 'All Subjects', done: false }
+];
+
+// ============================================================
+// STATE
+// ============================================================
+let completed = JSON.parse(localStorage.getItem('a9_completed') || '{}');
+let dailyTasks = JSON.parse(localStorage.getItem('a9_tasks') || 'null') || DAILY_TASKS.map(t => ({...t}));
+let currentQuote = 0;
+let quoteInterval = null;
+let pomoInterval = null;
+let pomoRunning = false;
+let pomoSeconds = 25 * 60;
+let pomoTotal = 25 * 60;
+let activeMusic = null;
+
+// ============================================================
+// LOADING SCREEN
+// ============================================================
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('loading-screen').classList.add('fade-out');
+    setTimeout(() => {
+      document.getElementById('loading-screen').style.display = 'none';
+    }, 800);
+  }, 1800);
+});
+
+// ============================================================
+// PARTICLES
+// ============================================================
+function initParticles() {
+  const canvas = document.getElementById('bgCanvas');
+  const colors = ['#00f5ff','#0066ff','#bf00ff','#ff0080','#00ff88'];
+  for (let i = 0; i < 25; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = Math.random() * 100 + '%';
+    p.style.animationDuration = (8 + Math.random() * 15) + 's';
+    p.style.animationDelay = (-Math.random() * 20) + 's';
+    p.style.background = colors[Math.floor(Math.random() * colors.length)];
+    p.style.width = p.style.height = (Math.random() * 3 + 1) + 'px';
+    canvas.appendChild(p);
+  }
+}
+initParticles();
+
+// ============================================================
+// COUNTDOWN
+// ============================================================
+function updateCountdown() {
+  const target = new Date('2026-12-11T08:30:00');
+  const now = new Date();
+  const diff = target - now;
+  if (diff <= 0) {
+    ['days','hours','minutes','seconds'].forEach(id => {
+      document.getElementById(id).textContent = '00';
+    });
+    return;
+  }
+  const days = Math.floor(diff / 86400000);
+  const hours = Math.floor((diff % 86400000) / 3600000);
+  const mins = Math.floor((diff % 3600000) / 60000);
+  const secs = Math.floor((diff % 60000) / 1000);
+  document.getElementById('days').textContent = String(days).padStart(3,'0');
+  document.getElementById('hours').textContent = String(hours).padStart(2,'0');
+  document.getElementById('minutes').textContent = String(mins).padStart(2,'0');
+  document.getElementById('seconds').textContent = String(secs).padStart(2,'0');
+
+  // Animate seconds card on tick
+  const sec = document.getElementById('cd-seconds');
+  sec.style.transform = 'scale(1.05)';
+  setTimeout(() => sec.style.transform = '', 150);
+}
+setInterval(updateCountdown, 1000);
+updateCountdown();
+
+// ============================================================
+// SUBJECTS RENDER
+// ============================================================
+function getTotalLessons() {
+  return SUBJECTS.reduce((a, s) => a + s.lessons.length, 0);
+}
+function getCompletedCount() {
+  return Object.values(completed).filter(Boolean).length;
+}
+function getLessonKey(subjectId, idx) { return `${subjectId}_${idx}`; }
+
+function renderSubjects() {
+  const container = document.getElementById('subjectsContainer');
+  container.innerHTML = '';
+
+  SUBJECTS.forEach(subj => {
+    const card = document.createElement('div');
+    card.className = 'subject-card';
+    card.style.setProperty('--subject-color', subj.color);
+    card.style.setProperty('--subject-rgb', subj.rgb);
+    card.id = 'subj-' + subj.id;
+
+    const completedCount = subj.lessons.filter((_, i) => completed[getLessonKey(subj.id, i)]).length;
+    const pct = Math.round(completedCount / subj.lessons.length * 100);
+
+    card.innerHTML = `
+      <div class="subject-header" onclick="toggleSubject('${subj.id}')">
+        <span class="subject-emoji">${subj.emoji}</span>
+        <div class="subject-info">
+          <div class="subject-name">${subj.name}</div>
+          <div class="subject-meta">${subj.nameEn} • ${completedCount}/${subj.lessons.length} lessons • ${pct}%</div>
+        </div>
+        <div class="subject-chevron">▼</div>
+      </div>
+      <div class="subject-prog-bar-wrap">
+        <div class="subject-prog-bar" style="width:${pct}%"></div>
+      </div>
+      <div class="subject-body">
+        <div class="lesson-list" id="lessons-${subj.id}"></div>
+      </div>
+    `;
+    container.appendChild(card);
+
+    const lessonList = card.querySelector('.lesson-list');
+    subj.lessons.forEach((lesson, idx) => {
+      const key = getLessonKey(subj.id, idx);
+      const isDone = !!completed[key];
+      const item = document.createElement('div');
+      item.className = `lesson-item${isDone ? ' completed' : ''}`;
+      item.style.setProperty('--subject-color', subj.color);
+      item.dataset.key = key;
+      item.innerHTML = `
+        <div class="lesson-checkbox"></div>
+        <span class="lesson-name">${lesson}</span>
+        <span class="lesson-badge">${isDone ? 'DONE ✓' : `#${idx+1}`}</span>
+      `;
+      item.addEventListener('click', () => toggleLesson(key, item, subj.id));
+      lessonList.appendChild(item);
+    });
+  });
+}
+
+function toggleSubject(id) {
+  const card = document.getElementById('subj-' + id);
+  card.classList.toggle('open');
+}
+
+function toggleLesson(key, item, subjectId) {
+  completed[key] = !completed[key];
+  localStorage.setItem('a9_completed', JSON.stringify(completed));
+  item.classList.toggle('completed', completed[key]);
+  const badge = item.querySelector('.lesson-badge');
+  badge.textContent = completed[key] ? 'DONE ✓' : '#' + (parseInt(key.split('_')[1]) + 1);
+
+  if (completed[key]) {
+    triggerConfetti();
+    showToast('✅ Lesson completed!');
+  }
+
+  updateProgress();
+  updateSubjectProgress(subjectId);
+  checkAchievements();
+}
+
+// ============================================================
+// PROGRESS
+// ============================================================
+function updateProgress() {
+  const total = getTotalLessons();
+  const count = getCompletedCount();
+  const pct = total > 0 ? Math.round(count / total * 100) : 0;
+
+  document.getElementById('completedCount').textContent = count;
+  document.getElementById('totalCount').textContent = total;
+  document.getElementById('mainProgressBar').style.width = pct + '%';
+  document.getElementById('progressPct').textContent = pct + '% COMPLETE';
+  document.getElementById('navProgress').textContent = count + ' / ' + total;
+}
+
+function updateSubjectProgress(changedId) {
+  SUBJECTS.forEach(subj => {
+    const done = subj.lessons.filter((_, i) => completed[getLessonKey(subj.id, i)]).length;
+    const pct = Math.round(done / subj.lessons.length * 100);
+
+    // Update accordion header
+    const card = document.getElementById('subj-' + subj.id);
+    if (card) {
+      card.querySelector('.subject-meta').textContent = `${subj.nameEn} • ${done}/${subj.lessons.length} lessons • ${pct}%`;
+      card.querySelector('.subject-prog-bar').style.width = pct + '%';
+    }
+
+    // Update subject progress card
+    const pill = document.getElementById('spill-' + subj.id);
+    if (pill) {
+      pill.querySelector('.subj-prog-pct').textContent = pct + '%';
+      pill.querySelector('.subj-prog-bar').style.width = pct + '%';
+    }
+  });
+}
+
+function renderSubjectProgressGrid() {
+  const grid = document.getElementById('subjectProgressGrid');
+  grid.innerHTML = '';
+  const colors = { history:'#ff6b35', science:'#00f5ff', maths:'#bf00ff', sinhala:'#ff0080', civic:'#ffd700' };
+  SUBJECTS.forEach(subj => {
+    const done = subj.lessons.filter((_, i) => completed[getLessonKey(subj.id, i)]).length;
+    const pct = Math.round(done / subj.lessons.length * 100);
+    const card = document.createElement('div');
+    card.className = 'subj-prog-card';
+    card.id = 'spill-' + subj.id;
+    card.innerHTML = `
+      <div class="subj-prog-name">${subj.emoji} ${subj.name}</div>
+      <div class="subj-prog-bar-wrap">
+        <div class="subj-prog-bar" style="width:${pct}%;background:${subj.color};box-shadow:0 0 6px ${subj.color}"></div>
+      </div>
+      <div class="subj-prog-pct">${pct}%</div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+// ============================================================
+// ACHIEVEMENTS
+// ============================================================
+function renderAchievements() {
+  const grid = document.getElementById('achievementsGrid');
+  grid.innerHTML = '';
+  ACHIEVEMENTS.forEach(ach => {
+    const unlocked = isUnlocked(ach);
+    const card = document.createElement('div');
+    card.className = 'achievement-card ' + (unlocked ? 'unlocked' : 'locked');
+    card.innerHTML = `
+      <span class="ach-emoji">${ach.emoji}</span>
+      <div class="ach-name">${ach.name}</div>
+      <div class="ach-unlock">${unlocked ? '✓ UNLOCKED' : ach.desc}</div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function isUnlocked(ach) {
+  const total = getTotalLessons();
+  const count = getCompletedCount();
+  if (ach.subjectId) {
+    const subj = SUBJECTS.find(s => s.id === ach.subjectId);
+    if (!subj) return false;
+    return subj.lessons.every((_, i) => completed[getLessonKey(ach.subjectId, i)]);
+  }
+  if (ach.pct) return count / total >= ach.threshold;
+  if (ach.threshold !== undefined) return count >= ach.threshold;
+  return false;
+}
+
+function checkAchievements() {
+  renderAchievements();
+}
+
+// ============================================================
+// DAILY PLANNER
+// ============================================================
+function renderPlanner() {
+  const grid = document.getElementById('plannerGrid');
+  grid.innerHTML = '';
+  dailyTasks.forEach((task, i) => {
+    const card = document.createElement('div');
+    card.className = 'task-card' + (task.done ? ' done' : '');
+    card.onclick = () => toggleTask(i, card);
+    card.innerHTML = `
+      <div class="task-time">${task.time}</div>
+      <div class="task-title">${task.title}</div>
+      <span class="task-subject">${task.subject}</span>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function toggleTask(i, card) {
+  dailyTasks[i].done = !dailyTasks[i].done;
+  localStorage.setItem('a9_tasks', JSON.stringify(dailyTasks));
+  card.classList.toggle('done', dailyTasks[i].done);
+  if (dailyTasks[i].done) showToast('📅 Task done!');
+}
+
+// ============================================================
+// QUOTES
+// ============================================================
+function renderQuoteDots() {
+  const dots = document.getElementById('quoteDots');
+  dots.innerHTML = '';
+  QUOTES.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'quote-dot' + (i === currentQuote ? ' active' : '');
+    d.onclick = () => { currentQuote = i; updateQuote(); };
+    dots.appendChild(d);
+  });
+}
+
+function updateQuote() {
+  const q = QUOTES[currentQuote];
+  const el = document.getElementById('quoteText');
+  el.style.opacity = 0;
+  setTimeout(() => {
+    el.textContent = `"${q.text}"`;
+    document.getElementById('quoteAuthor').textContent = `— ${q.author}`;
+    el.style.opacity = 1;
+    renderQuoteDots();
+  }, 300);
+}
+
+function startQuoteRotation() {
+  quoteInterval = setInterval(() => {
+    currentQuote = (currentQuote + 1) % QUOTES.length;
+    updateQuote();
+  }, 7000);
+}
+
+// ============================================================
+// POMODORO
+// ============================================================
+document.getElementById('pomoStart').addEventListener('click', () => {
+  if (!pomoRunning) {
+    pomoRunning = true;
+    document.getElementById('pomoStart').textContent = '⏸ PAUSE';
+    pomoInterval = setInterval(() => {
+      pomoSeconds--;
+      if (pomoSeconds <= 0) {
+        clearInterval(pomoInterval);
+        pomoRunning = false;
+        pomoSeconds = 0;
+        document.getElementById('pomoStart').textContent = '▶ START';
+        showToast('🍅 Pomodoro done! Take a 5 min break.');
+        triggerConfetti();
+      }
+      renderPomo();
+    }, 1000);
+  } else {
+    pomoRunning = false;
+    clearInterval(pomoInterval);
+    document.getElementById('pomoStart').textContent = '▶ START';
+  }
+});
+
+document.getElementById('pomoReset').addEventListener('click', () => {
+  clearInterval(pomoInterval);
+  pomoRunning = false;
+  pomoSeconds = 25 * 60;
+  document.getElementById('pomoStart').textContent = '▶ START';
+  renderPomo();
+});
+
+function renderPomo() {
+  const m = Math.floor(pomoSeconds / 60);
+  const s = pomoSeconds % 60;
+  document.getElementById('pomoDisplay').textContent = String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+  const pct = ((pomoTotal - pomoSeconds) / pomoTotal * 100).toFixed(1);
+  document.getElementById('pomoProgressFill').style.width = pct + '%';
+  const labels = ['FOCUS MODE', 'STAY FOCUSED!', 'ALMOST THERE!'];
+  if (pomoSeconds > pomoPct(0.66)) document.getElementById('pomoLabel').textContent = labels[0];
+  else if (pomoSeconds > pomoPct(0.33)) document.getElementById('pomoLabel').textContent = labels[1];
+  else document.getElementById('pomoLabel').textContent = labels[2];
+}
+function pomoPct(p) { return pomoTotal * p; }
+
+// ============================================================
+// MUSIC TOGGLE
+// ============================================================
+function toggleMusic(type, el) {
+  document.querySelectorAll('.music-card').forEach(c => c.classList.remove('active'));
+  if (activeMusic === type) { activeMusic = null; } else {
+    activeMusic = type;
+    el.classList.add('active');
+    showToast('🎵 ' + type.toUpperCase() + ' vibes activated!');
+  }
+}
+
+// ============================================================
+// THEME TOGGLE
+// ============================================================
+document.getElementById('themeToggle').addEventListener('click', () => {
+  const root = document.documentElement;
+  const isDark = root.getAttribute('data-theme') === 'dark';
+  root.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  localStorage.setItem('a9_theme', isDark ? 'light' : 'dark');
+});
+
+// Restore theme
+const savedTheme = localStorage.getItem('a9_theme');
+if (savedTheme) document.documentElement.setAttribute('data-theme', savedTheme);
+
+// ============================================================
+// SCROLL NAV
+// ============================================================
+function scrollTo(sel, btn) {
+  const el = document.querySelector(sel);
+  if (el) el.scrollIntoView({ behavior: 'smooth' });
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ============================================================
+// TOAST
+// ============================================================
+let toastTimer = null;
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
+}
+
+// ============================================================
+// CONFETTI
+// ============================================================
+function triggerConfetti() {
+  const container = document.getElementById('confetti-container');
+  const colors = ['#00f5ff','#bf00ff','#ff0080','#ffd700','#00ff88','#0066ff'];
+  for (let i = 0; i < 30; i++) {
+    const piece = document.createElement('div');
+    piece.className = 'confetti-piece';
+    piece.style.left = Math.random() * 100 + '%';
+    piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+    piece.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+    piece.style.width = piece.style.height = (Math.random() * 8 + 4) + 'px';
+    piece.style.animationDelay = (Math.random() * 0.5) + 's';
+    piece.style.animationDuration = (2 + Math.random() * 2) + 's';
+    container.appendChild(piece);
+    setTimeout(() => piece.remove(), 4000);
+  }
+}
+
+// ============================================================
+// ANIMATED HERO SUBTITLE
+// ============================================================
+const subtitles = [
+  'EXCELLENCE IS NOT AN ACT, IT IS A HABIT',
+  'සිහිනය දැක, ඉලක්ක කරමු, ජය ගනිමු!',
+  'EVERY LESSON BRINGS YOU CLOSER TO A9',
+  'DISCIPLINE BEATS MOTIVATION, EVERY TIME',
+  'ශ්‍රේණිය 9 — ඔබට හැකිය!'
+];
+let subIdx = 0;
+function rotateSubtitle() {
+  const el = document.getElementById('heroSub');
+  el.style.opacity = 0;
+  setTimeout(() => {
+    subIdx = (subIdx + 1) % subtitles.length;
+    el.textContent = subtitles[subIdx];
+    el.style.opacity = 1;
+  }, 400);
+}
+setInterval(rotateSubtitle, 4000);
+
+// ============================================================
+// INIT
+// ============================================================
+function init() {
+  renderSubjects();
+  renderSubjectProgressGrid();
+  updateProgress();
+  updateSubjectProgress(null);
+  renderAchievements();
+  renderPlanner();
+  updateQuote();
+  renderQuoteDots();
+  startQuoteRotation();
+  renderPomo();
+}
+init();
+</script>
+</body>
+</html>
